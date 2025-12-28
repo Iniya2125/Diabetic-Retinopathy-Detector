@@ -4,7 +4,6 @@ dataset/
 media/
 
 # Models
-*.h5
 *.pkl
 *.pt
 
