@@ -1,0 +1,17 @@
+Terminal CMD:
+
+pip install django
+
+pip install tensorflow
+
+pip install pillow
+
+pip install numpy
+
+Package After run on this cmd
+
+1. python manage.py migrate
+
+2. python manage.py runserver
+
+

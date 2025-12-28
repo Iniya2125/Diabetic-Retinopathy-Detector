@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'w3.css' %}">
+    <meta charset="UTF-8">
+    <title>Diabetic-Retinopathy-Detector</title>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .card-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .card {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px auto;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .retina-image {
+            width: 200px;
+            height: 150px;
+            object-fit: cover;
+            margin: 0 auto;
+            display: block;
+        }
+        .card-title {
+            font-size: 1.2rem;
+        }
+        .reportButton {
+            margin-top: 15px;
+        }
+        .result-message {
+            min-height: 50px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container card-container">
+        {% for report in reports %}
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="card-title">Report #{{report.id}} - {{report.patient_name}}</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <figure class="mb-3">
+                            <img class="retina-image img-thumbnail" src="{{report.leftRetina.url}}" alt="Left retina">
+                            <figcaption>Left Eye</figcaption>
+                        </figure>
+                    </div>
+                    <div class="col-md-6">
+                        <figure class="mb-3">
+                            <img class="retina-image img-thumbnail" src="{{report.rightRetina.url}}" alt="Right retina">
+                            <figcaption>Right Eye</figcaption>
+                        </figure>
+                    </div>
+                </div>
+                <p>{{report.years_diabetes}} Years Diabetes | {{report.weight}} Kg</p>
+                <a class="reportButton btn btn-primary" href="#" 
+                   data-left="{{report.leftRetina}}" 
+                   data-right="{{report.rightRetina}}" 
+                   data-id="{{report.id}}">
+                    Generate Report
+                </a>
+                <div class="result-message">
+                    <p id="left_message{{report.id}}" class="mt-2"></p>
+                    <p id="right_message{{report.id}}" class="mt-2"></p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <footer class="w3-container w3-padding-64 w3-center w3-opacity">  
+        <p></p>
+    </footer>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/js/all.min.js"></script>
+    <script type="text/javascript">
+    $(document).ready(function() {
+        // Card hover effects
+        $('.card').hover(
+            function() {
+                $(this).css('transform', 'translateY(-5px)');
+                $(this).css('box-shadow', '0 10px 20px rgba(0,0,0,0.15)');
+            },
+            function() {
+                $(this).css('transform', 'translateY(0)');
+                $(this).css('box-shadow', '0 4px 8px rgba(0,0,0,0.1)');
+            }
+        );
+
+        // Report button click handler
+        $('.reportButton').click(function(e) {
+            e.preventDefault();
+            var btn = $(this);
+            var cardBody = $(this).closest('.card-body');
+            var id = btn.attr("data-id");
+            
+            // Loading state
+            btn.html('<span class="spinner-border spinner-border-sm"></span> Analyzing...');
+            btn.prop('disabled', true);
+            
+            // Clear previous results
+            $('#left_message'+id).html('<small class="text-muted">Processing left eye...</small>');
+            $('#right_message'+id).html('<small class="text-muted">Processing right eye...</small>');
+            $('#recommendation'+id).remove();
+
+            $.ajax({
+                type: "GET",
+                url: "{% url 'generate_report' %}",
+                data: { 
+                    left_img: $(this).attr("data-left"),
+                    right_img: $(this).attr("data-right") 
+                },
+                success: function(data) {
+                    // Process and display results
+                    var processResult = function(message) {
+                        if (!message) return {stage: "Unknown", probability: 0};
+                        
+                        var match = message.match(/class is (.*?) with a probability of ([\d.]+)/);
+                        if (!match) return {stage: "Unknown", probability: 0};
+                        
+                        return {
+                            stage: match[1].replace(/_/g, ' '),
+                            probability: (parseFloat(match[2])*100).toFixed(2)
+                        };
+                    };
+
+                    var leftResult = processResult(data.left_message);
+                    var rightResult = processResult(data.right_message);
+                    
+                    $('#left_message'+id).html(`
+                        <strong>${leftResult.stage}</strong><br>
+                        <small>Probability: ${leftResult.probability}%</small>
+                    `);
+                    
+                    $('#right_message'+id).html(`
+                        <strong>${rightResult.stage}</strong><br>
+                        <small>Probability: ${rightResult.probability}%</small>
+                    `);
+                    
+                    // Add recommendation
+                    var recommendation = getRecommendation(leftResult.stage, rightResult.stage);
+                    cardBody.append(`
+                        <div id="recommendation${id}" class="alert ${recommendation.alertClass} mt-3">
+                            <i class="fas ${recommendation.icon} mr-2"></i>
+                            <strong>Recommendation:</strong> ${recommendation.text}
+                        </div>
+                    `);
+                },
+                error: function() {
+                    $('#left_message'+id).html('<span class="text-danger">Analysis failed</span>');
+                    $('#right_message'+id).html('<span class="text-danger">Analysis failed</span>');
+                    cardBody.append(`
+                        <div id="recommendation${id}" class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-circle mr-2"></i>
+                            Could not generate recommendations
+                        </div>
+                    `);
+                },
+                complete: function() {
+                    btn.html('Generate Report');
+                    btn.prop('disabled', false);
+                }
+            });
+        });
+
+        // Image zoom functionality
+        $('.retina-image').click(function(e) {
+            e.stopPropagation();
+            $(this).toggleClass('zoomed');
+            if ($(this).hasClass('zoomed')) {
+                $(this).css({
+                    'transform': 'scale(2)',
+                    'z-index': '1000',
+                    'position': 'relative'
+                });
+            } else {
+                $(this).css({
+                    'transform': 'scale(1)',
+                    'z-index': 'auto'
+                });
+            }
+        });
+
+        $(document).click(function() {
+            $('.retina-image').removeClass('zoomed').css({
+                'transform': 'scale(1)',
+                'z-index': 'auto'
+            });
+        });
+
+        // Recommendation logic
+        function getRecommendation(leftStage, rightStage) {
+            var stages = {
+                "No DR": 0,
+                "Mild DR": 1,
+                "Moderate DR": 2, 
+                "Severe DR": 3,
+                "Proliferative DR": 4
+            };
+            
+            var higherStage = stages[leftStage] >= stages[rightStage] ? leftStage : rightStage;
+            var isSevere = higherStage.includes("Severe") || higherStage.includes("Proliferative");
+            
+            var recommendation = {
+                alertClass: isSevere ? 'alert-danger' : 'alert-info',
+                icon: isSevere ? 'fa-exclamation-triangle' : 'fa-info-circle',
+                text: ""
+            };
+            
+            if (higherStage.includes("No DR")) {
+                recommendation.text = "No diabetic retinopathy detected. Routine annual eye exam recommended.";
+            } 
+            else if (higherStage.includes("Mild")) {
+                recommendation.text = "Mild non-proliferative DR detected. Follow-up in 6-12 months recommended.";
+            }
+            else if (higherStage.includes("Moderate")) {
+                recommendation.text = "Moderate non-proliferative DR detected. Consultation with ophthalmologist within 3-6 months recommended.";
+            }
+            else if (higherStage.includes("Severe")) {
+                recommendation.text = "Severe non-proliferative DR detected. Urgent ophthalmologist consultation within 1 month required.";
+            }
+            else if (higherStage.includes("Proliferative")) {
+                recommendation.text = "Proliferative DR detected. Immediate medical attention required. Risk of vision loss.";
+            }
+            else {
+                recommendation.text = "Consult your ophthalmologist for evaluation.";
+            }
+            
+            return recommendation;
+        }
+    });
+    </script>
+</body>
+</html>

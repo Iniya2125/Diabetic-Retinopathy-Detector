@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="mb-0"><i class="fas fa-file-upload me-2"></i>Submit Patient Report</h2>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="id_patient_name" class="form-label">Patient Name</label>
+                                {{ form.patient_name }}
+                                <div class="invalid-feedback">
+                                    Please provide a patient name.
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_years_diabetes" class="form-label">Years with Diabetes</label>
+                                {{ form.years_diabetes }}
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="id_weight" class="form-label">Weight (kg)</label>
+                                {{ form.weight }}
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Left Retina Image</label>
+                                <div class="file-upload-container">
+                                    {{ form.leftRetina }}
+                                    <div class="file-upload-preview mt-2 d-none">
+                                        <img id="leftPreview" src="#" alt="Left retina preview" class="img-thumbnail">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Right Retina Image</label>
+                                <div class="file-upload-container">
+                                    {{ form.rightRetina }}
+                                    <div class="file-upload-preview mt-2 d-none">
+                                        <img id="rightPreview" src="#" alt="Right retina preview" class="img-thumbnail">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Report
+                            </button>
+                        </div>
+                      {% if messages %}
+                         {% for message in messages %}
+                          <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                         {{ message }}
+                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                         </div>
+                         {% endfor %}
+                     {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Image preview functionality
+function readURL(input, previewId) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        const previewContainer = input.closest('.file-upload-container').querySelector('.file-upload-preview');
+        
+        reader.onload = function(e) {
+            const preview = document.getElementById(previewId);
+            preview.src = e.target.result;
+            previewContainer.classList.remove('d-none');
+        }
+        
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+document.getElementById('id_leftRetina').addEventListener('change', function() {
+    readURL(this, 'leftPreview');
+});
+
+document.getElementById('id_rightRetina').addEventListener('change', function() {
+    readURL(this, 'rightPreview');
+});
+
+// Form validation
+(function() {
+    'use strict';
+    const forms = document.querySelectorAll('.needs-validation');
+    
+    Array.from(forms).forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            
+            form.classList.add('was-validated');
+        }, false);
+    });
+})();
+</script>
+
+{% endblock %}

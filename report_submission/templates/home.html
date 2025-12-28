@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<section class="hero-section bg-primary text-white py-5">
+    <div class="container py-5" style="max-width: 1000px;">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Early Detection Saves Vision</h1>
+                <p class="lead mb-4">Diabetic retinopathy screening using advanced AI technology to help prevent vision loss.</p>
+                <a href="#how-it-works" class="btn btn-outline-light btn-lg px-4">
+                    <i class="fas fa-info-circle me-2"></i>Learn More
+                </a>
+            </div>
+            <div class="col-lg-6">
+                <img src="{% static 'images/Retina.jpeg' %}" alt="Retina Scan" class="img-fluid rounded-3 shadow" style="max-width: 90%;">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="how-it-works" class="py-5">
+    <div class="container" style="max-width: 1000px;">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="icon-circle bg-primary text-white mb-4 mx-auto">
+                            <i class="fas fa-camera-retro fa-2x"></i>
+                        </div>
+                        <h3>1. Retina Imaging</h3>
+                        <p>High-quality retinal images are captured using specialized equipment.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="icon-circle bg-primary text-white mb-4 mx-auto">
+                            <i class="fas fa-brain fa-2x"></i>
+                        </div>
+                        <h3>2. AI Analysis</h3>
+                        <p>Our deep learning system evaluates the scans for diabetic retinopathy signs.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="icon-circle bg-primary text-white mb-4 mx-auto">
+                            <i class="fas fa-file-medical fa-2x"></i>
+                        </div>
+                        <h3>3. Clinical Report</h3>
+                        <p>Detailed findings are prepared for review by healthcare professionals.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

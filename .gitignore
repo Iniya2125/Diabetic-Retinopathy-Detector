@@ -1,0 +1,18 @@
+# Datasets
+fundusimg/
+dataset/
+media/
+
+# Models
+*.h5
+*.pkl
+*.pt
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
